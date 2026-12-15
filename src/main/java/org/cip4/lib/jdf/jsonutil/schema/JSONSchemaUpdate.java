@@ -61,6 +61,7 @@ import org.json.simple.JSONObject;
 
 public class JSONSchemaUpdate extends JSONObjHelper
 {
+	public static final String DESCRIPTION = "description";
 	static final String ANY_OF = "anyOf";
 	static final String ONE_OF = "oneOf";
 	static final String ITEMS = "items";
@@ -80,6 +81,7 @@ public class JSONSchemaUpdate extends JSONObjHelper
 	static final String REQUIRED = "required";
 	static final String DEFS = "$defs";
 	static final String DEFS_SLASH = DEFS + JDFConstants.SLASH;
+
 	private eJSONCase jsonCase;
 	final JSONSchemaWalker jsonSchemaWalker;
 	protected final Set<String> explicitAbstract;
@@ -196,10 +198,10 @@ public class JSONSchemaUpdate extends JSONObjHelper
 
 	List<JSONObjHelper> getSchemaParents(final JSONObjHelper h)
 	{
-
 		final List<JSONObjHelper> ret = new ArrayList<>();
 		if (h != null)
 		{
+			final String description = h.getString(DESCRIPTION);
 			final JSONObjHelper p = h.getHelper(PROPERTIES);
 			if (p != null)
 			{

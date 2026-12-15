@@ -132,6 +132,47 @@ class JSONSchemaMergerTest extends JSONTestCaseBase
 	}
 
 	@Test
+	void testDescriptionsPreservedInMerge()
+	{
+		final File xjdfSchemaFile = new File(sm_dirTestData + "schema/Version_2_3/xjdf.json");
+		final File xjmfSchemaFile = new File(sm_dirTestData + "schema/Version_2_3/xjmf.json");
+		assertTrue(xjdfSchemaFile.canRead());
+		assertTrue(xjmfSchemaFile.canRead());
+
+		final JSONObjHelper xjdfSource = new JSONObjHelper(xjdfSchemaFile);
+		final JSONObjHelper xjmfSource = new JSONObjHelper(xjmfSchemaFile);
+
+		final JSONSchemaMerger merger = new JSONSchemaMerger(xjdfSchemaFile);
+		merger.mergeSchema(xjmfSchemaFile);
+
+		final String intentDescription = xjdfSource.getString("$defs/Intent/description");
+		final String resourceDescription = xjdfSource.getString("$defs/Resource/description");
+		assertNotNull(intentDescription);
+		assertNotNull(resourceDescription);
+		assertFalse(intentDescription.isEmpty());
+		assertFalse(resourceDescription.isEmpty());
+		assertTrue(intentDescription.equals(merger.getString("$defs/Intent/description")));
+		assertTrue(resourceDescription.equals(merger.getString("$defs/Resource/description")));
+
+		final String queryDescription = xjmfSource.getString("$defs/QueryKnownDevices/description");
+		final String commandDescription = xjmfSource.getString("$defs/CommandResource/description");
+		final String responseDescription = xjmfSource.getString("$defs/ResponseStatus/description");
+		final String signalDescription = xjmfSource.getString("$defs/SignalStatus/description");
+		assertNotNull(queryDescription);
+		assertNotNull(commandDescription);
+		assertNotNull(responseDescription);
+		assertNotNull(signalDescription);
+		assertFalse(queryDescription.isEmpty());
+		assertFalse(commandDescription.isEmpty());
+		assertFalse(responseDescription.isEmpty());
+		assertFalse(signalDescription.isEmpty());
+		assertTrue(queryDescription.equals(merger.getString("$defs/QueryKnownDevices/description")));
+		assertTrue(commandDescription.equals(merger.getString("$defs/CommandResource/description")));
+		assertTrue(responseDescription.equals(merger.getString("$defs/ResponseStatus/description")));
+		assertTrue(signalDescription.equals(merger.getString("$defs/SignalStatus/description")));
+	}
+
+	@Test
 	void testJSONSchemaUpdateLower() throws URISyntaxException
 	{
 		final File f = new File(sm_dirTestData + "schema/Version_2_3/xjdf.json");

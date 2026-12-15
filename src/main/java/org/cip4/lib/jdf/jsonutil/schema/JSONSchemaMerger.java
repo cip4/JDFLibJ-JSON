@@ -156,6 +156,7 @@ public class JSONSchemaMerger extends JSONSchemaUpdate
 		final JSONObjHelper a = getHelper(DEFS_SLASH + audit);
 		if (a != null)
 		{
+			final String description = a.getString(DESCRIPTION);
 
 			JSONObject p0 = a.getObject(ALL_OF + "[0]/" + PROPERTIES);
 			JSONArrayHelper r0 = a.getArrayHelper(ALL_OF + "[0]/" + REQUIRED);
@@ -181,6 +182,10 @@ public class JSONSchemaMerger extends JSONSchemaUpdate
 			final JSONArrayHelper req = a.getCreateArray(REQUIRED);
 			req.appendUnique("Header");
 			req.appendUnique("Name");
+			if (description != null)
+			{
+				a.setString(DESCRIPTION, description);
+			}
 		}
 	}
 
@@ -278,14 +283,8 @@ public class JSONSchemaMerger extends JSONSchemaUpdate
 	{
 		final JSONObjHelper xjmfprop = getHelper("$defs/XJMF/properties");
 		final JSONObjHelper msg = getHelper(DEFS_SLASH + key);
-		// final JSONObjHelper family = getHelper(DEFS_SLASH + fam);
-		// final JSONObjHelper message = getHelper("$defs/Message");
+		final String description = msg == null ? null : msg.getString(DESCRIPTION);
 		final List<JSONObjHelper> allProps = getSchemaParents(msg);
-		// allProps.addAll(getSchemaParents(family));
-		// allProps.addAll(getSchemaParents(message));
-		//
-		// msgProp.putAll(famProp);
-		// msgProp.putAll(messageProp);
 		final JSONObjHelper updated = new JSONObjHelper(new JSONObject());
 		final JSONObjHelper first = allProps.remove(0);
 		updated.putAll(first.getCopy());
@@ -300,6 +299,10 @@ public class JSONSchemaMerger extends JSONSchemaUpdate
 			firstProp.putAll(messageProp.getCopy());
 		}
 		updated.put(REQUIRED, firstReq);
+		if (description != null)
+		{
+			updated.setString(DESCRIPTION, description);
+		}
 		setObj(DEFS_SLASH + key, updated);
 		xjmfprop.setString(key + SLASH_REF, HASH_DEFS + key);
 		explicitAbstract.add(key);
