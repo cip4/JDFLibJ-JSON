@@ -70,6 +70,8 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 	private final StringArray allowedPartitions;
 	private final StringArray pruneType;
 	private final StringArray pruneKeys;
+	private final String originalSchemaId;
+	private String schemaId;
 	private boolean requireExplicitResource;
 
 	public List<String> getSingleMessages()
@@ -97,6 +99,8 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 		allowedPartitions = new StringArray();
 		pruneType = new StringArray();
 		pruneKeys = new StringArray();
+		originalSchemaId = getString("$id");
+		schemaId = null;
 		requireExplicitResource = false;
 		preparePrune();
 	}
@@ -111,6 +115,8 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 		alwaysOptional = new StringArray();
 		pruneType = new StringArray();
 		pruneKeys = new StringArray();
+		originalSchemaId = getString("$id");
+		schemaId = null;
 		requireExplicitResource = false;
 		preparePrune();
 	}
@@ -125,6 +131,8 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 		allowedPartitions = new StringArray();
 		pruneType = new StringArray();
 		pruneKeys = new StringArray();
+		originalSchemaId = getString("$id");
+		schemaId = null;
 		requireExplicitResource = false;
 		preparePrune();
 	}
@@ -239,6 +247,33 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 				}
 			}
 		}
+		updateSchemaId();
+		updateSchemaDescription();
+	}
+
+	void updateSchemaId()
+	{
+		if (schemaId != null)
+		{
+			setObj("$id", schemaId);
+		}
+		else if (pruneRoots.size() == 1 && originalSchemaId != null)
+		{
+			setString("$id", StringUtil.replaceToken(originalSchemaId, -1, JDFConstants.SLASH, pruneRoots.get(0)));
+		}
+	}
+
+	void updateSchemaDescription()
+	{
+		if (pruneRoots.size() == 1)
+		{
+			final String root = pruneRoots.get(0);
+			final String rootDescription = getString(DEFS_SLASH + root + JDFConstants.SLASH + DESCRIPTION);
+			if (rootDescription != null)
+			{
+				setObj(DESCRIPTION, rootDescription);
+			}
+		}
 	}
 
 	void preparePrune()
@@ -305,6 +340,7 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 				if (allowedMessages.contains(key))
 				{
 					rq.addString(key);
+					rq.unify();
 				}
 				else
 				{
@@ -438,7 +474,7 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 	@Override
 	public String toString()
 	{
-		return "JSONSchemaPrunee [ pruneRoots=" + pruneRoots + ", allowedMessages=" + allowedMessages + ", allowedResources=" + allowedResources
+		return "JSONSchemaPrune [ pruneRoots=" + pruneRoots + ", allowedMessages=" + allowedMessages + ", allowedResources=" + allowedResources
 				+ ", requireExplicitResource=" + requireExplicitResource + ", allowedPartitions=" + allowedPartitions + ", pruneMore=" + pruneType + "]";
 	}
 
@@ -450,6 +486,16 @@ public class JSONSchemaPrune extends JSONSchemaUpdate
 	public void setRequireExplicitResource(boolean requireExplicitResource)
 	{
 		this.requireExplicitResource = requireExplicitResource;
+	}
+
+	public String getSchemaId()
+	{
+		return schemaId;
+	}
+
+	public void setSchemaId(final String schemaId)
+	{
+		this.schemaId = schemaId;
 	}
 
 }

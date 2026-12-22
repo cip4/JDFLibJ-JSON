@@ -1,14 +1,22 @@
 {
   "$schema" : "https://json-schema.org/draft/2020-12/schema",
   "type" : "object",
+  "description" : "XJMF and XJDF have inherently different structures. In order to allow immediate identification of messages, XJMF uses the unique name XJMF as its own root-element name. XJMF elements SHALL contain one or more messages that provide more detailed information.",
   "properties" : {
     "Message" : {
-      "$ref" : "#/$defs/Message"
+      "description" : "One or more messages SHALL be provided. Messages SHOULD be message element types defined in XJMF and recipients SHALL process messages in XML order.",
+      "allOf" : [ {
+        "$ref" : "#/$defs/Message"
+      } ]
     },
     "Header" : {
-      "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Header"
+      "description" : "Header provides information about the sender of the XJMF package. If the sender is a proxy Controller that forwards information from multiple Devices, XJMF Header provides information about the proxy Controller.",
+      "allOf" : [ {
+        "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Header"
+      } ]
     },
     "Version" : {
+      "description" : "Version defines the version of the XJMF document. For documents that comply with this specification, the value SHALL be 2.3.",
       "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Version"
     }
   },
@@ -17,16 +25,19 @@
   "$defs" : {
     "EnumGangPolicy" : {
       "type" : "string",
+      "description" : "Specifies the gang-processing policy.",
       "enum" : [ "Gang", "GangAndForce", "NoGang" ]
     },
     "ResponseResource" : {
+      "description" : "When responding to QueryResource or CommandResource, ResponseResource returns ResourceInfo containing queried resource information. For QueryResource, one ResourceInfo SHALL be provided for each matching ResourceSet. For CommandResource, exactly one ResourceInfo SHALL be provided and SHALL contain ResourceSet information after modification.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "ResourceInfo" : {
             "type" : "array",
+            "description" : "Resource information payload as defined by the ResponseResource context.",
             "items" : {
               "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/ResourceInfo"
             }
@@ -35,13 +46,15 @@
       } ]
     },
     "ResponseGangStatus" : {
+      "description" : "ResponseGangStatus returns GangInfo elements that describe the status of the queried gang entries.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "GangInfo" : {
             "type" : "array",
+            "description" : "Describes the status of the queried gang or gangs.",
             "items" : {
               "$ref" : "#/$defs/GangInfo"
             }
@@ -50,82 +63,108 @@
       } ]
     },
     "Query" : {
+      "description" : "A Query is an abstract message that retrieves information from a receiver without changing the state of that receiver. For details of XJMF handshaking, see Section 9.6 XJMF Handshaking.",
       "allOf" : [ {
         "$ref" : "#/$defs/Message"
       }, {
         "type" : "object",
         "properties" : {
           "Subscription" : {
-            "$ref" : "#/$defs/Subscription"
+            "description" : "A request for a persistent channel. If present, Subscription SHALL be specified after Header and prior to any other elements in a Query.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/Subscription"
+            } ]
+          },
+          "Languages" : {
+            "description" : "Languages SHALL specify the list of languages selected for human-readable communication in the resulting Signal or Response messages. If Languages is not specified, the operating-system language SHALL be used. If multiple languages are specified, the second and further languages SHOULD only be used for additional localized Comment elements. Messages SHALL NOT be sent multiple times for the same event.",
+            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
           }
         }
       } ]
     },
     "QueryQueueStatus" : {
+      "description" : "QueryQueueStatus requests a description of the current state of a Queue and can include QueueStatusParams to filter which QueueEntry elements are returned.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
           "QueueStatusParams" : {
-            "$ref" : "#/$defs/QueueStatusParams"
+            "description" : "QueueStatusParams defines a filter for the QueueStatus message.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/QueueStatusParams"
+            } ]
           }
         }
       } ]
     },
     "SubscriptionInfo" : {
       "type" : "object",
+      "description" : "A SubscriptionInfo element describes the details of existing subscriptions.",
       "properties" : {
         "Languages" : {
+          "description" : "Languages SHALL specify the list of languages selected for human-readable communication in the Query message that created the persistent channel.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
         },
         "ChannelID" : {
           "type" : "string",
+          "description" : "ChannelID specifies the Header ID of the Query message that initiated the Subscription. ChannelID SHALL match Header refID of each Signal transmitted on this persistent channel.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Subscription" : {
-          "$ref" : "#/$defs/Subscription"
+          "description" : "The Subscription element that describes the persistent channel.",
+          "allOf" : [ {
+            "$ref" : "#/$defs/Subscription"
+          } ]
         },
         "DeviceID" : {
           "type" : "string",
+          "description" : "Identifier of the Controller that subscribed for the persistent channel. DeviceID SHALL match Header DeviceID of the query that subscribed for this persistent channel.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "MessageType" : {
           "type" : "string",
+          "description" : "MessageType SHALL match the local element name, without namespace prefix, of the Signals that comprise this persistent channel.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         }
       },
       "required" : [ "ChannelID", "MessageType", "Subscription" ]
     },
     "SignalQueueStatus" : {
+      "description" : "SignalQueueStatus sends Queue status updates over a persistent channel.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
         "type" : "object",
         "properties" : {
           "Queue" : {
-            "$ref" : "#/$defs/Queue"
+            "description" : "Describes the status of the queue.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/Queue"
+            } ]
           }
         },
         "required" : [ "Queue" ]
       } ]
     },
     "QueryStatus" : {
+      "description" : "Status queries the general status of a device or controller and the status of associated jobs.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
-          "Languages" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
-          },
           "StatusQuParams" : {
-            "$ref" : "#/$defs/StatusQuParams"
+            "description" : "Acts as a filter selecting the Device or Controller context reported in response DeviceInfo.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/StatusQuParams"
+            } ]
           }
         }
       } ]
     },
     "ResponseStopPersistentChannel" : {
+      "description" : "ResponseStopPersistentChannel returns SubscriptionInfo entries for each persistent channel that was removed.",
       "allOf" : [ {
         "$ref" : "#/$defs/Response"
       }, {
@@ -133,6 +172,7 @@
         "properties" : {
           "SubscriptionInfo" : {
             "type" : "array",
+            "description" : "One SubscriptionInfo element SHALL be returned for every persistent channel that was removed.",
             "items" : {
               "$ref" : "#/$defs/SubscriptionInfo"
             }
@@ -142,43 +182,55 @@
     },
     "ModifyQueueEntryParams" : {
       "type" : "object",
+      "description" : "Details for modifying one or more QueueEntry elements selected by QueueFilter.",
       "properties" : {
         "QueueFilter" : {
-          "$ref" : "#/$defs/QueueFilter"
+          "description" : "QueueFilter selects the QueueEntry elements that the operation SHALL be applied to.",
+          "allOf" : [ {
+            "$ref" : "#/$defs/QueueFilter"
+          } ]
         },
         "PrevQueueEntryID" : {
           "type" : "string",
+          "description" : "ID of the queue entry that SHALL be positioned directly in front of the queue entries selected by QueueFilter. If more than one QueueEntry is selected, the ordering of these elements in the resulting queue is implementation dependent. Not more than one of NextQueueEntryID, PrevQueueEntryID, Position or Priority SHALL be specified. PrevQueueEntryID SHALL NOT be specified unless Operation is Move.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Position" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "Position in the queue where the queue entries selected by QueueFilter SHALL be moved to. The position is based on the queue before modification, so if a queue entry is moved back in the queue its final position is one lower than specified in Position. If more than one QueueEntry is selected, the ordering of these elements in the resulting queue is implementation dependent. Not more than one of NextQueueEntryID, PrevQueueEntryID, Position or Priority SHALL be specified. Position SHALL NOT be specified unless Operation is Move."
         },
         "Priority" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "New priority of the QueueEntry elements that are selected by QueueFilter. Priority is a number from 0 to 100, where 0 is the lowest priority and 100 is the maximum priority. If more than one QueueEntry is selected, the ordering of these elements in the resulting queue is implementation dependent. Not more than one of the NextQueueEntryID attribute, the PrevQueueEntryID attribute, the Position attribute or the Priority attribute SHALL be specified. the Priority attribute SHALL NOT be specified unless the Operation attribute=Move."
         },
         "NextQueueEntryID" : {
           "type" : "string",
+          "description" : "QueueEntry QueueEntryID of the queue entry that SHALL be positioned directly behind the queue entries selected by QueueFilter. If more than one QueueEntry is selected, the ordering of these elements in the resulting queue is implementation dependent. Not more than one of NextQueueEntryID, PrevQueueEntryID, Position or Priority SHALL be specified. NextQueueEntryID SHALL NOT be specified unless Operation is Move.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "GangName" : {
           "type" : "string",
+          "description" : "Name of the Gang that all QueueEntry items selected by the QueueFilter SHALL be moved to. the GangName attribute SHALL NOT be specified unless the Operation attribute=SetGang. If the Operation attribute=SetGang and the GangName attribute is not specified, then all selected QueueEntry items SHALL be removed from their current Gang.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Operation" : {
           "type" : "string",
+          "description" : "The operation that SHALL be performed on the queue entries that are selected by QueueFilter.",
           "enum" : [ "Abort", "Complete", "Hold", "Move", "Remove", "Resume", "SetGang", "Suspend" ]
         }
       },
       "required" : [ "Operation", "QueueFilter" ]
     },
     "ResponseModifyQueueEntry" : {
+      "description" : "Response to CommandModifyQueueEntry, returning selected QueueEntry elements after the command has been executed. If at least one failure occurs due to an incorrect QueueEntry status, ReturnCode SHALL be set to a non-zero value that SHOULD be in the range 105 through 116.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "QueueEntry" : {
             "type" : "array",
+            "description" : "Describes the selected QueueEntry elements after the command has been executed.",
             "items" : {
               "$ref" : "#/$defs/QueueEntry"
             }
@@ -187,13 +239,17 @@
       } ]
     },
     "CommandStopPersistentChannel" : {
+      "description" : "StopPersistentChannel unregisters a listening controller from a persistent channel. No further signal messages are sent to that controller after this command.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "StopPersChParams" : {
-            "$ref" : "#/$defs/StopPersChParams"
+            "description" : "Specifies the persistent channel and the message types to be unsubscribed.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/StopPersChParams"
+            } ]
           }
         },
         "required" : [ "StopPersChParams" ]
@@ -201,40 +257,53 @@
     },
     "PipeParams" : {
       "type" : "object",
+      "description" : "Details of the PipeControl message.",
       "properties" : {
         "Operation" : {
           "type" : "string",
+          "description" : "the Operation attribute specifies whether the flow is being pushed or pulled.",
           "enum" : [ "Close", "Pause", "Pull", "Push" ]
         },
         "ResourceSet" : {
-          "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/ResourceSet"
+          "description" : "Updated ResourceSet that SHALL be used by the process receiving the PipeControl command.",
+          "allOf" : [ {
+            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/ResourceSet"
+          } ]
         },
         "JobPartID" : {
           "type" : "string",
+          "description" : "Specifies the JobPartID attribute of XJDF of the process at the receiving end.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "PipeID" : {
           "type" : "string",
+          "description" : "the PipeID attribute of Dependent in ResourceSet at the receiving end. the PipeID attribute SHALL be unique in the scope of the job that is selected by the JobID attribute.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "JobID" : {
           "type" : "string",
+          "description" : "Specifies the JobID attribute of XJDF of the process at the receiving end.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "MISDetails" : {
-          "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/MISDetails"
+          "description" : "Definition of how costs for production of the resource SHALL be charged.",
+          "allOf" : [ {
+            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/MISDetails"
+          } ]
         }
       },
       "required" : [ "JobID", "Operation", "PipeID" ]
     },
     "ResponseKnownMessages" : {
+      "description" : "ResponseKnownMessages returns MessageService entries, each of which specifies one supported message.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "MessageService" : {
             "type" : "array",
+            "description" : "Each MessageService SHALL specify one supported message.",
             "items" : {
               "$ref" : "#/$defs/MessageService"
             }
@@ -244,21 +313,26 @@
     },
     "Subscription" : {
       "type" : "object",
+      "description" : "A Subscription specifies the target URL for signals and optionally additional details of the persistent channel.",
       "properties" : {
         "Languages" : {
+          "description" : "List of languages selected for human-readable communication. If Languages is not specified, the operating-system language SHOULD be used. If multiple languages are specified, the second and further languages SHOULD only be used for additional localized Comment elements. Messages SHALL NOT be sent multiple times for the same event. Migration note: Languages is defined on Query, QueryKnownDevices, QueryNotification, QueryResource, QueryStatus, and SubscriptionInfo.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
         },
         "ChannelMode" : {
           "type" : "array",
+          "description" : "ChannelMode specifies reliability of the persistent channel, and whether it is required or preferred. Multiple values are ordered from most preferred to least preferred. If none of the provided ChannelMode values are supported by the subscription consumer, the Response SHOULD indicate ReturnCode 111, which is subscription request denied.",
           "items" : {
             "$ref" : "#/$defs/EnumChannelMode"
           }
         },
         "URL" : {
+          "description" : "URL SHALL specify the URL of the persistent-channel receiving end. The subscription protocol is specified by the URL scheme. URL SHALL NOT be specified if ChannelMode includes Poll in an API environment with a unidirectional API protocol; otherwise URL SHALL be provided.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         },
         "RepeatTime" : {
           "type" : "number",
+          "description" : "Requests an update Signal every RepeatTime seconds. If specified, the Signal SHALL be generated periodically independent of any other trigger conditions. RepeatTime SHALL NOT override any Signals triggered by a change of status. Signals triggered by a status change SHALL be sent regardless of the value of RepeatTime. A sender MAY restart counting for RepeatTime-based Signals whenever it sends a Signal to the same subscription.",
           "format" : "float"
         }
       },
@@ -266,9 +340,11 @@
     },
     "NotificationFilter" : {
       "type" : "object",
+      "description" : "Defines the types of Notification elements that SHALL be signaled.",
       "properties" : {
         "MilestoneTypes" : {
           "type" : "array",
+          "description" : "Matching milestone types shall be returned or subscribed to. If MilestoneTypes is not specified, all supported milestone values are queried or subscribed to.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
@@ -276,6 +352,7 @@
         },
         "Classes" : {
           "type" : "array",
+          "description" : "Defines the set of Notification class types to be queried or subscribed for. If Classes is not specified, all Notification classes are queried or subscribed to.",
           "items" : {
             "type" : "string",
             "enum" : [ "Event", "Information", "Warning", "Error", "Fatal" ]
@@ -284,37 +361,48 @@
       }
     },
     "QueryKnownSubscriptions" : {
+      "description" : "KnownSubscriptions enables querying active persistent channels.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
           "SubscriptionFilter" : {
-            "$ref" : "#/$defs/SubscriptionFilter"
+            "description" : "Selects which subscriptions are included in the returned SubscriptionInfo list. If not specified, all known subscriptions are returned.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/SubscriptionFilter"
+            } ]
           }
         }
       } ]
     },
     "SubscriptionFilter" : {
       "type" : "object",
+      "description" : "The SubscriptionFilter element is a filter to limit the list of SubscriptionInfo elements that are returned in the KnownSubscriptions response.",
       "properties" : {
         "DeviceID" : {
           "type" : "string",
+          "description" : "Only SubscriptionInfo elements for subscriptions from Devices or Controllers with a matching DeviceID value SHALL be returned.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "URL" : {
+          "description" : "URL of the receiving Controller. This SHALL be identical to Subscription URL used to create the persistent channel. Only SubscriptionInfo elements with a matching Subscription URL value SHALL be returned.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         }
       }
     },
     "CommandSubmitQueueEntry" : {
+      "description" : "SubmitQueueEntry submits a QueueEntry to a device queue for execution.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "QueueSubmissionParams" : {
-            "$ref" : "#/$defs/QueueSubmissionParams"
+            "description" : "Defines the job submission.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/QueueSubmissionParams"
+            } ]
           }
         },
         "required" : [ "QueueSubmissionParams" ]
@@ -322,56 +410,78 @@
     },
     "DeviceFilter" : {
       "type" : "object",
+      "description" : "The DeviceFilter element specifies the level of detail that is requested for the list of Devices in the response.",
       "properties" : {
         "DeviceDetails" : {
           "type" : "string",
+          "description" : "DeviceDetails refines the level of provided information about the Device. Brief means provide only the DeviceID of Device. Full means provide maximum available Device information including all Module and Device descriptions. Modules means Module elements SHALL be provided if the Device has modules.",
           "enum" : [ "Brief", "Modules", "Full" ]
         }
       }
     },
     "CommandResource" : {
+      "description" : "The CommandResource message SHALL be used to modify or create global Device databases such as media catalogs or lists of known Machine operators. Note: For modifications of job specific resources see CommandResubmitQueueEntry.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "ResourceCmdParams" : {
-            "$ref" : "#/$defs/ResourceCmdParams"
+            "description" : "ResourceCmdParams specifies resources to be modified and the update method.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/ResourceCmdParams"
+            } ]
           }
         },
         "required" : [ "ResourceCmdParams" ]
       } ]
     },
     "QueryResource" : {
+      "description" : "The QueryResource message retrieves information about resources and can be made selective by specifying a ResourceQuParams element. QueryResource can be used to retrieve information about either job-specific or global Devices resources.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
-          "Languages" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
-          },
           "ResourceQuParams" : {
-            "$ref" : "#/$defs/ResourceQuParams"
+            "description" : "Specifies the resources queried.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/ResourceQuParams"
+            } ]
           }
         },
         "required" : [ "ResourceQuParams" ]
       } ]
     },
     "SignalStatus" : {
+      "description" : "SignalStatus sends DeviceInfo status updates over a persistent channel.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
         "type" : "object",
         "properties" : {
+          "ReplaceBefore" : {
+            "type" : "string",
+            "description" : "Signals that this message replaces previous SignalStatus data before the specified time and after ReplaceAfter if provided.",
+            "format" : "date-time"
+          },
           "DeviceInfo" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/DeviceInfo"
+            "description" : "The response message returns a DeviceInfo element for the queried Device. Header DeviceID SHALL specify the Device that DeviceInfo describes.",
+            "allOf" : [ {
+              "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/DeviceInfo"
+            } ]
+          },
+          "ReplaceAfter" : {
+            "type" : "string",
+            "description" : "Signals that this message replaces previous SignalStatus data after the specified time and before ReplaceBefore if provided.",
+            "format" : "date-time"
           }
         },
         "required" : [ "DeviceInfo" ]
       } ]
     },
     "SignalKnownDevices" : {
+      "description" : "SignalKnownDevices sends Device entries describing known devices over a persistent channel.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
@@ -379,6 +489,7 @@
         "properties" : {
           "Device" : {
             "type" : "array",
+            "description" : "Each Device SHALL represent one of the known Devices.",
             "items" : {
               "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Device"
             }
@@ -388,45 +499,55 @@
     },
     "ResourceQuParams" : {
       "type" : "object",
+      "description" : "ResourceQuParams defines filter criteria for querying resource information.",
       "properties" : {
         "ResourceDetails" : {
           "type" : "string",
+          "description" : "the ResourceDetails attribute refines the level of information provided about the resources. Brief means ResourceSet in ResourceInfo SHALL NOT contain explicit resource elements. Full means ResourceSet in ResourceInfo SHALL contain explicit resource elements as requested by the ResourceName attribute.",
           "enum" : [ "Brief", "Full" ]
         },
         "QueueEntryID" : {
           "type" : "string",
+          "description" : "the QueueEntryID attribute of QueueEntry of the process that is currently being executed for which resource information is being queried. If the QueueEntryID attribute is specified, the JobID attribute, the JobPartID attribute and Part SHALL NOT be specified. If none of the JobID attribute, the JobPartID attribute, Part or the QueueEntryID attribute are specified, ResourceQuParams applies to all jobs. the QueueEntryID attribute SHALL NOT be specified if Subscription in QueryResource is present.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Types" : {
           "type" : "array",
+          "description" : "Filter for the Types attribute of the XJDF for which resource information is being queried. If at least one value in the Types attribute of ResourceQuParams is present in the corresponding the Types attribute of XJDF, the resource information of that process SHALL be provided.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
           }
         },
         "Scope" : {
+          "description" : "Specifies whether the Response or Signal SHALL return a complete list of all known resources, or the currently loaded resources or the resources related to a specific job.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Scope"
         },
         "JobPartID" : {
           "type" : "string",
+          "description" : "JobPartID identifies the XJDF process step for which resource information is queried. If JobPartID is not specified, all resources related to JobID are queried. JobPartID SHALL NOT be specified if JobID is not specified. JobPartID SHALL NOT be specified if QueryResource Subscription is present.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "ResourceName" : {
           "type" : "string",
+          "description" : "If specified, the Name attribute of ResourceSet in ResourceInfo SHALL match the ResourceName attribute. Values include those from: Chapter 6 Resources.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Part" : {
           "type" : "array",
+          "description" : "Part elements describe the resource for which resource information is being queried. Part SHALL NOT be specified if QueryResource Subscription is present.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Part"
           }
         },
         "ExternalID" : {
           "type" : "string",
+          "description" : "the ExternalID attribute of Resource of the resource that is queried.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "JobID" : {
           "type" : "string",
+          "description" : "the JobID attribute of XJDF for which resource information is being queried. If no the JobID attribute is specified, the request applies to the currently running process or global resources, depending on the value of the Scope attribute. the JobID attribute SHALL NOT be specified if Subscription in QueryResource is present.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         }
       },
@@ -434,12 +555,15 @@
     },
     "ReturnQueueEntryParams" : {
       "type" : "object",
+      "description" : "URL specifies where the XJDF file to be returned can be retrieved by the Controller. The URL scheme defines the retrieval method. The returned XJDF represents the final state of the QueueEntry and SHALL NOT reference a directory.",
       "properties" : {
         "QueueEntryID" : {
           "type" : "string",
+          "description" : "QueueEntryID of the returned queue entry.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "URL" : {
+          "description" : "Location of the XJDF that represents the final state of the QueueEntry to be returned. URL SHALL NOT reference a directory.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         }
       },
@@ -447,19 +571,23 @@
     },
     "GangInfo" : {
       "type" : "object",
+      "description" : "Details of the Gang are specified in GangInfo elements.",
       "properties" : {
         "Amount" : {
           "type" : "number",
+          "description" : "Quantity of QueueEntry items that are currently waiting to be executed. If the Device specifies amount in a unit other than countable objects, such as m2, Amount SHALL be specified in the units of the Device.",
           "format" : "float"
         },
         "GangName" : {
           "type" : "string",
+          "description" : "Name of the Gang.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         }
       },
       "required" : [ "GangName" ]
     },
     "SignalGangStatus" : {
+      "description" : "SignalGangStatus sends gang status updates over a persistent channel and includes GangInfo entries describing the selected gangs.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
@@ -467,6 +595,7 @@
         "properties" : {
           "GangInfo" : {
             "type" : "array",
+            "description" : "Describes the status of the Gang or gangs.",
             "items" : {
               "$ref" : "#/$defs/GangInfo"
             }
@@ -476,37 +605,48 @@
     },
     "ResourceCmdParams" : {
       "type" : "object",
+      "description" : "ResourceCmdParams specifies parameters for a resource update command. UpdateMethod specifies how the ResourceSet SHALL be updated, and ResourceSet defines the resources that are modified on the Device according to that policy.",
       "properties" : {
         "UpdateMethod" : {
           "type" : "string",
+          "description" : "Specifies how the ResourceSet SHALL be updated. Complete fully overwrites each Resource selected by Part or identified by ExternalID with the matching Resource from this message. Resources not selected by Part or ExternalID are not modified. If no Resource is selected, or if a selected Resource does not exist, the Resource is created. CompleteSet replaces the entire selected ResourceSet and creates it if it does not exist. Incremental updates each selected Resource with values from the matching Resource by adding Traits and replacing matching existing Traits; unmatched items are not modified or removed. If a selected Resource does not exist, it is created. Remove fully removes Resources selected by Part or ExternalID; all other Resources are not modified or removed, and missing Resources are not created. RemoveSet removes the entire selected ResourceSet.",
           "enum" : [ "Complete", "CompleteSet", "Incremental", "Remove", "RemoveSet" ]
         },
         "ResourceSet" : {
-          "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/ResourceSet"
+          "description" : "ResourceSet defines resources that are modified on the Device according to the policy specified in UpdateMethod. ResourceSet Resource ExternalID SHOULD be used to uniquely identify each individual resource.",
+          "allOf" : [ {
+            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/ResourceSet"
+          } ]
         }
       },
       "required" : [ "UpdateMethod", "ResourceSet" ]
     },
     "ResponseStatus" : {
+      "description" : "ResponseStatus returns DeviceInfo with job-independent details and, optionally, JobPhase details for job-specific status.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "DeviceInfo" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/DeviceInfo"
+            "description" : "DeviceInfo describes details of the actual Device status.",
+            "allOf" : [ {
+              "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/DeviceInfo"
+            } ]
           }
         }
       } ]
     },
     "ResponseKnownDevices" : {
+      "description" : "ResponseKnownDevices returns Device entries, each representing one known device.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "Device" : {
             "type" : "array",
+            "description" : "Each Device SHALL represent one of the known Devices.",
             "items" : {
               "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Device"
             }
@@ -515,18 +655,23 @@
       } ]
     },
     "ResponseSubmitQueueEntry" : {
+      "description" : "ResponseSubmitQueueEntry returns the queue entry of the submitted job when submission succeeds and omits QueueEntry when submission is rejected.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "QueueEntry" : {
-            "$ref" : "#/$defs/QueueEntry"
+            "description" : "Provides the queue entry of the submitted job. QueueEntry SHALL be specified if submission was successful and SHALL be omitted if submission was rejected.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/QueueEntry"
+            } ]
           }
         }
       } ]
     },
     "SignalKnownSubscriptions" : {
+      "description" : "SignalKnownSubscriptions sends SubscriptionInfo entries for active persistent channels selected by the subscription filter criteria from QueryKnownSubscriptions.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
@@ -534,6 +679,7 @@
         "properties" : {
           "SubscriptionInfo" : {
             "type" : "array",
+            "description" : "One SubscriptionInfo SHALL be provided for each active persistent channel selected by QueryKnownSubscriptions SubscriptionFilter.",
             "items" : {
               "$ref" : "#/$defs/SubscriptionInfo"
             }
@@ -542,18 +688,23 @@
       } ]
     },
     "QueryGangStatus" : {
+      "description" : "QueryGangStatus requests status information for gang entries. Details are provided in GangInfo, and GangQuFilter can be supplied to select which gangs are queried.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
           "GangQuFilter" : {
-            "$ref" : "#/$defs/GangQuFilter"
+            "description" : "Defines a filter for the queried gangs. If GangQuFilter is not supplied, all gangs are queried.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/GangQuFilter"
+            } ]
           }
         }
       } ]
     },
     "ResponseKnownSubscriptions" : {
+      "description" : "ResponseKnownSubscriptions returns SubscriptionInfo entries for active persistent channels selected by SubscriptionFilter.",
       "allOf" : [ {
         "$ref" : "#/$defs/Response"
       }, {
@@ -561,6 +712,7 @@
         "properties" : {
           "SubscriptionInfo" : {
             "type" : "array",
+            "description" : "One SubscriptionInfo SHALL be provided for each active persistent channel selected by QueryKnownSubscriptions SubscriptionFilter.",
             "items" : {
               "$ref" : "#/$defs/SubscriptionInfo"
             }
@@ -569,42 +721,50 @@
       } ]
     },
     "CommandResubmitQueueEntry" : {
+      "description" : "Replaces a queue entry without affecting the entry's parameters.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "ResubmissionParams" : {
-            "$ref" : "#/$defs/ResubmissionParams"
+            "description" : "Defines the job resubmission.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/ResubmissionParams"
+            } ]
           }
         },
         "required" : [ "ResubmissionParams" ]
       } ]
     },
     "QueryNotification" : {
+      "description" : "QueryNotification queries Notification messages and can include NotificationFilter to constrain the returned notifications.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
           "NotificationFilter" : {
-            "$ref" : "#/$defs/NotificationFilter"
-          },
-          "Languages" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
+            "description" : "Defines the types of Notification elements that SHALL be signaled.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/NotificationFilter"
+            } ]
           }
         }
       } ]
     },
     "GangCmdFilter" : {
       "type" : "object",
+      "description" : "Defines the Gang(s) to be forcibly executed.",
       "properties" : {
         "Policy" : {
           "type" : "string",
+          "description" : "The policy with which the elements in the Gang SHALL be processed. All means all elements in the Gang are processed. Optimized means as many elements as possible are processed without unnecessary waste; the selection algorithm is implementation dependent and SHOULD consider priority and scheduling data.",
           "enum" : [ "All", "Optimized" ]
         },
         "GangNames" : {
           "type" : "array",
+          "description" : "GangNames SHALL specify a list of queue entries with matching GangName values that SHALL be processed. If not specified, all queue entries with a non-empty GangName value SHALL be processed.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
@@ -613,13 +773,17 @@
       }
     },
     "CommandPipeControl" : {
+      "description" : "CommandPipeControl modulates the flow of resources in a pipe. The pipe operation type is specified in PipeParams Operation. A pipe describes resource consumption that can start as soon as a partial quantity is available, without waiting for the producer to complete the full quantity.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "PipeParams" : {
-            "$ref" : "#/$defs/PipeParams"
+            "description" : "Details of the PipeControl message.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/PipeParams"
+            } ]
           }
         },
         "required" : [ "PipeParams" ]
@@ -627,82 +791,121 @@
     },
     "ResubmissionParams" : {
       "type" : "object",
+      "description" : "ResubmissionParams provides details of QueueEntry resubmission. UpdateMethod determines how QueueEntry modification SHALL be applied. Devices NEED NOT support Incremental updates with variable JobPartID for workflows with multiple Devices.",
       "properties" : {
         "QueueEntryID" : {
           "type" : "string",
+          "description" : "QueueEntryID of the QueueEntry that is resubmitted SHALL match QueueEntryID of the queue entry to be replaced.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "UpdateMethod" : {
           "type" : "string",
+          "description" : "Specifies how the QueueEntry SHALL be updated. Complete replaces the QueueEntry with the XJDF referenced by URL. Incremental updates the QueueEntry with values from the referenced XJDF. For Incremental, all Traits in the referenced XJDF are optional and only explicitly specified values are modified. If JobPartID in the referenced XJDF matches JobPartID in the originally submitted XJDF, or in a previously incrementally resubmitted XJDF, the process step identified by JobID and JobPartID is modified; otherwise a new process step is submitted. Remove incrementally removes all elements specified in the referenced XJDF, and JobPartID in the referenced XJDF SHALL match JobPartID in the originally submitted XJDF or in a previously incrementally resubmitted XJDF.",
           "enum" : [ "Complete", "Incremental", "Remove" ]
         },
         "URL" : {
+          "description" : "Location of the XJDF to be submitted. JobID of the referenced XJDF SHALL match the JobID of the originally submitted XJDF. If URL references a directory, files with extension .xjdf directly in that directory SHALL be processed in lexical order, with the first XJDF treated as the primary XJDF. A referenced directory MAY be inside a zip package.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         }
       },
       "required" : [ "QueueEntryID", "UpdateMethod", "URL" ]
     },
     "ResponseQueueStatus" : {
+      "description" : "ResponseQueueStatus returns the Queue description for the queried queue status.",
       "allOf" : [ {
-        "$ref" : "#/$defs/Response"
+        "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
       }, {
         "type" : "object",
         "properties" : {
           "Queue" : {
-            "$ref" : "#/$defs/Queue"
+            "description" : "Describes the status of the queue.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/Queue"
+            } ]
           }
         }
       } ]
     },
     "Message" : {
       "type" : "object",
+      "description" : "The following table describes the contents of a message. A message is an abstract data type.",
       "properties" : {
         "Header" : {
-          "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Header"
+          "description" : "Header SHALL provide information about the sender of an audit, message or XJMF. The information in Header in Message and Header in AuditXXX SHALL NOT be modified and SHALL represent the status of the original message or audit if the message is passed through a proxy Controller. The information in Header in XJMF SHALL be modified to represent the status of the proxy Controller if the message is passed through a proxy Controller.",
+          "allOf" : [ {
+            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Header"
+          } ]
         }
       },
       "required" : [ "Header" ]
     },
     "ResponseReturnQueueEntry" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "Response to CommandReturnQueueEntry that reports whether returning the submitted job to the original controller was accepted.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "StopPersChParams" : {
       "type" : "object",
+      "description" : "StopPersChParams provides a filter which selects persistent channels that SHALL be unregistered. A persistent channel SHALL be removed if all filters provided in StopPersChParams match. If no filters are provided, all persistent channels SHALL be removed.",
       "properties" : {
         "ChannelID" : {
           "type" : "string",
+          "description" : "the refID attribute of Header of the persistent channel to be deleted. the ChannelID attribute specifies the ID attribute of Header of the Query message (identical to the refID attribute of Header of the Signal message).",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "MessageType" : {
           "type" : "string",
+          "description" : "the MessageType attribute SHALL match the local element name (i.e. without namespace prefix) of the Signal elements that SHALL be unregistered.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "URL" : {
+          "description" : "URL of the receiving Controller. URL SHALL be identical to Subscription URL that was used to create the persistent channel.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         }
       }
     },
+    "ResponseWithSubscriptionInfo" : {
+      "description" : "ResponseWithSubscriptionInfo extends Response with optional persistent-channel details for subscription-enabled query handshakes.",
+      "allOf" : [ {
+        "$ref" : "#/$defs/Response"
+      }, {
+        "type" : "object",
+        "properties" : {
+          "SubscriptionInfo" : {
+            "description" : "SubscriptionInfo SHOULD be provided with details of the persistent channel if the initiating Query contains Subscription and a matching persistent channel exists or is created, and SHALL NOT be provided otherwise.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/SubscriptionInfo"
+            } ]
+          }
+        }
+      } ]
+    },
     "RequestQueueEntryParams" : {
       "type" : "object",
+      "description" : "Defines specifics for the requested QueueEntry.",
       "properties" : {
         "Activation" : {
+          "description" : "Specifies the activation of the QueueEntry. Allowed value is from: Activation.",
           "$ref" : "#/$defs/Activation"
         },
         "JobPartID" : {
           "type" : "string",
+          "description" : "JobPartID of the requested QueueEntry.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "JobID" : {
           "type" : "string",
+          "description" : "JobID of the requested QueueEntry.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Part" : {
           "type" : "array",
+          "description" : "Partition parts of the requested QueueEntry.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Part"
           }
         },
         "QueueURL" : {
+          "description" : "URL of the Queue Device that is requesting the QueueEntry and will accept Queue manipulation messages.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         }
       },
@@ -710,19 +913,25 @@
     },
     "Activation" : {
       "type" : "string",
+      "description" : "Activation SHALL specify the activation of a QueueEntry. Note: The values in the following table are ordered from least active to most active.",
       "enum" : [ "Informative", "Held", "Active", "PendingReturn", "Removed" ]
     },
     "ResponseShutDown" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "Response to CommandShutDown that reports whether the shutdown request was accepted.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "CommandModifyQueueEntry" : {
+      "description" : "Modifies the properties of one or more QueueEntry elements.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "ModifyQueueEntryParams" : {
-            "$ref" : "#/$defs/ModifyQueueEntryParams"
+            "description" : "ModifyQueueEntryParams defines selected queue entries and the operation to perform.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/ModifyQueueEntryParams"
+            } ]
           }
         },
         "required" : [ "ModifyQueueEntryParams" ]
@@ -730,32 +939,39 @@
     },
     "QueueFilter" : {
       "type" : "object",
+      "description" : "The QueueFilter element defines a filter that selects QueueEntry elements in a Queue. The supplied elements of the QueueFilter define a matching criteria that is a logical “and”. Only QueueEntry elements that match all restrictions specified by the QueueFilter SHALL be selected.",
       "properties" : {
         "MaxEntries" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "Maximum number of QueueEntry elements to provide in the Queue element. If not specified, fill in all matching QueueEntry elements."
         },
         "OlderThan" : {
           "type" : "string",
+          "description" : "Only QueueEntry elements with a SubmissionTime value older than or equal to OlderThan SHALL be provided in the Queue element. If not specified, there is no dateTime lower bound on candidates.",
           "format" : "date-time"
         },
         "GangNames" : {
           "type" : "array",
+          "description" : "Gang names of QueueEntry elements to be returned. If not specified, there is no filtering on QueueEntry GangName.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
           }
         },
         "MinPriority" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "Only QueueEntry elements with a Priority value higher than or equal to MinPriority SHALL be provided in the Queue element. If not specified, there is no Priority lower bound on candidates."
         },
         "StatusList" : {
           "type" : "array",
+          "description" : "Only QueueEntry elements with a Status matching one of the entries in StatusList SHALL be returned. If not specified, there is no filtering on QueueEntry Status. Allowed values are from Status.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/NodeStatus"
           }
         },
         "QueueEntryIDs" : {
           "type" : "array",
+          "description" : "Defines an explicit list of queue entries. If not specified, all entries in the Queue are considered.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
@@ -763,97 +979,121 @@
         },
         "FirstEntry" : {
           "type" : "string",
+          "description" : "QueueEntryID of the first QueueEntry that this QueueFilter applies to. Only QueueEntry elements that are behind this QueueEntry, including this QueueEntry, in the current queue sorting SHALL be selected. If not specified, there is no filtering based on the position of items in the queue.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "GangSource" : {
           "type" : "array",
+          "description" : "GangSource provides source job information about a BinderySignature that is placed on a Gang form.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/GangSource"
           }
         },
         "NewerThan" : {
           "type" : "string",
+          "description" : "Only QueueEntry elements with a SubmissionTime value newer than or equal to NewerThan SHALL be provided in the Queue element. If not specified, there is no dateTime upper bound on candidates.",
           "format" : "date-time"
         },
         "JobPartID" : {
           "type" : "string",
+          "description" : "Return only QueueEntry elements with the specified JobPartID. If not specified, there is no filtering on QueueEntry JobPartID.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Part" : {
           "type" : "array",
+          "description" : "Part elements define the context in which the individual Resource is used. Resource partitions are uniquely identified by the Part in Resource elements. If multiple Part elements are specified within one Resource, the Resource specifies one entity that applies to all parts. Note: The attributes of Part are also referred to as Partition Keys.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Part"
           }
         },
         "MaxPriority" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "Only QueueEntry elements with a Priority value lower than or equal to MaxPriority SHALL be provided in the Queue element. If not specified, there is no Priority upper bound on candidates."
         },
         "LastEntry" : {
           "type" : "string",
+          "description" : "QueueEntryID of the last QueueEntry that this QueueFilter applies to. Only QueueEntry elements that are in front of this QueueEntry, including this QueueEntry, in the current queue sorting SHALL be selected. If not specified, there is no filtering based on the position of items in the queue.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "JobID" : {
           "type" : "string",
+          "description" : "Return only QueueEntry elements with the specified JobID. If not specified, there is no filtering on QueueEntry JobID.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         }
       }
     },
     "QueueSubmissionParams" : {
       "type" : "object",
+      "description" : "The job submission can contain queue-ordering attributes equivalent to those used by ModifyQueueEntryParams when that message requests a move operation. ReturnJMF MAY specify the location where the modified XJDF SHALL be sent after the job is completed or aborted. The URL attribute specifies the location where the queue Controller can retrieve the XJDF file to be submitted.",
       "properties" : {
         "PrevQueueEntryID" : {
           "type" : "string",
+          "description" : "QueueEntry QueueEntryID of the queue entry that SHALL be positioned directly in front of the entry. At most one of NextQueueEntryID, PrevQueueEntryID, or Priority SHALL be specified.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Priority" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "Number from 0 to 100, where 0 is the lowest priority and 100 is the maximum priority. At most one of NextQueueEntryID, PrevQueueEntryID, or Priority SHALL be specified. QueueSubmissionParams Priority is not the same as NodeInfo JobPriority. QueueSubmissionParams Priority specifies queue priority in the context of the Device queue, whereas NodeInfo JobPriority specifies task priority in general. QueueSubmissionParams Priority MAY be modified due to additional scheduling information such as NodeInfo FirstStart. QueueSubmissionParams Priority and ModifyQueueEntryParams Priority SHALL take precedence over NodeInfo JobPriority."
         },
         "ReturnJMF" : {
+          "description" : "URL where a CommandReturnQueueEntry SHALL be sent when the QueueEntry is completed or aborted.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         },
         "GangPolicy" : {
+          "description" : "Ganging policy for the QueueEntry. Gang allows ganging before submission. GangAndForce requires the job to be ganged and submitted. NoGang forbids ganging.",
           "$ref" : "#/$defs/EnumGangPolicy"
         },
         "Activation" : {
+          "description" : "Activation of the submitted QueueEntry. QueueSubmissionParams Activation SHALL override XJDF Activation.",
           "$ref" : "#/$defs/Activation"
         },
         "NextQueueEntryID" : {
           "type" : "string",
+          "description" : "QueueEntry QueueEntryID of the queue entry that SHALL be positioned directly behind the entry. At most one of NextQueueEntryID, PrevQueueEntryID, or Priority SHALL be specified.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "GangName" : {
           "type" : "string",
+          "description" : "Name of the Gang for the job. If the GangName attribute is specified, the QueueEntry SHOULD be executed along with other QueueEntry elements that share a common value of the GangName attribute. If the GangName attribute is not known, the receiving Device MAY either return an error 131 or create the Gang with the GangName attribute on the fly.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "URL" : {
+          "description" : "Location of the XJDF to be submitted or resubmitted. If URL refers to a directory, all files with extension xjdf that reside directly in the directory SHALL be processed in lexical order. The first XJDF is the primary XJDF. A referenced directory MAY be inside a zip package.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/URL"
         }
       },
       "required" : [ "URL" ]
     },
     "Signal" : {
+      "description" : "Signal is an abstract message sent asynchronously when subscription conditions are met. Signals subscribed with Subscription ChannelMode FireAndForget SHALL NOT be resent when delivery fails. Signals subscribed with Subscription ChannelMode Reliable SHALL be resent when delivery fails. On successful FireAndForget delivery, the subscriber SHALL send an HTTP response with an empty body. If an error occurs, the receiver SHOULD return an error response message.",
       "allOf" : [ {
         "$ref" : "#/$defs/Message"
       }, {
         "type" : "object",
         "properties" : {
           "ChannelMode" : {
+            "description" : "ChannelMode specifies reliability of the signal.",
             "$ref" : "#/$defs/EnumChannelMode"
           }
         }
       } ]
     },
     "ResponseForceGang" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "Response to CommandForceGang that reports whether forcing the selected gang queue entries was accepted, using standard Response semantics and ReturnCode.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "SignalNotification" : {
+      "description" : "SignalNotification SHOULD be used to send milestone events. Machine events SHOULD be provided in the context of a SignalStatus or SignalResource in order to provide additional context of the event such as counter values and job identifiers and SHOULD NOT be sent in SignalNotification messages.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
         "type" : "object",
         "properties" : {
           "Notification" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Notification"
+            "description" : "Notification messages are generally sent as Signals. QueryNotification is defined to allow subscriptions for Notification messages. Notification elements MAY be used to signal usual events due to any activities of a Device, operator, etc. (e.g., scanning a bar code).",
+            "allOf" : [ {
+              "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Notification"
+            } ]
           }
         },
         "required" : [ "Notification" ]
@@ -861,48 +1101,64 @@
     },
     "EnumChannelMode" : {
       "type" : "string",
+      "description" : "Specifies the protocol and reliability mode of a message channel.",
       "enum" : [ "FireAndForget", "Reliable" ]
     },
     "QueueStatusParams" : {
       "type" : "object",
+      "description" : "Specifies whether all queue entries or only updated queue entry elements should be included in the queue. Allowed value is from UpdateGranularity. The first signal instance shall result in the queue describing all jobs.",
       "properties" : {
         "UpdateGranularity" : {
+          "description" : "Specifies whether all or only the updated QueueEntry elements SHOULD be included in the Queue.",
           "$ref" : "#/$defs/UpdateGranularity"
         },
         "QueueFilter" : {
-          "$ref" : "#/$defs/QueueFilter"
+          "description" : "Filter that selects the QueueEntry elements that SHALL be returned in the Queue element of the response.",
+          "allOf" : [ {
+            "$ref" : "#/$defs/QueueFilter"
+          } ]
         }
       }
     },
     "ResponseResubmitQueueEntry" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "Response to CommandResubmitQueueEntry that reports whether replacement of the referenced queue entry was accepted, using standard Response semantics.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "CommandRequestQueueEntry" : {
+      "description" : "RequestQueueEntry requests a new queue entry from a potential submitting controller when device processing capacity is available.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "RequestQueueEntryParams" : {
-            "$ref" : "#/$defs/RequestQueueEntryParams"
+            "description" : "Defines specifics for the requested job.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/RequestQueueEntryParams"
+            } ]
           }
         }
       } ]
     },
     "Queue" : {
       "type" : "object",
+      "description" : "Describes the status of the queue. QueueEntry elements selected by QueueFilter SHALL be returned in execution order: running entries first, then waiting entries ordered by highest priority first, then completed entries ordered by youngest EndTime first. QueueEntry instances remain in the queue after execution or abort, with Status changed to Completed or Aborted.",
       "properties" : {
         "UpdateGranularity" : {
+          "description" : "Specifies whether all QueueEntry elements or only updated QueueEntry elements are included in the queue. The first Signal instance SHALL describe all jobs.",
           "$ref" : "#/$defs/UpdateGranularity"
         },
         "QueueSize" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "The total number of QueueEntry elements that are in the Queue regardless of the settings in the QueueFilter. Thus the value of the QueueSize attribute may be higher than the number of QueueEntry elements."
         },
         "MaxQueueSize" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "The maximum number of QueueEntry elements that can be contained in the queue, excluding entries with Status Completed or Aborted."
         },
         "QueueEntry" : {
           "type" : "array",
+          "description" : "Each queue entry selected by QueueFilter SHALL be provided as an individual QueueEntry element. Entries SHALL be ordered by execution sequence: running first, then waiting ordered by highest priority first, then completed ordered from youngest EndTime.",
           "items" : {
             "$ref" : "#/$defs/QueueEntry"
           }
@@ -910,19 +1166,24 @@
       }
     },
     "ResponsePipeControl" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "ResponsePipeControl ReturnCode SHALL be 0 if CommandPipeControl has been accepted by the receiver. If not successful, ReturnCode SHALL be set to one of the Return Codes. ReturnCode 0 only specifies that CommandPipeControl has been received and can be processed. Problems that occur during resource processing and lead to interruption of the pipe SHALL be communicated with appropriate CommandPipeControl messages.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "ResponseRequestQueueEntry" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "Response to CommandRequestQueueEntry; this message has no message-specific payload beyond standard Response fields.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "ResponseNotification" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "ResponseNotification returns a Notification event in response to QueryNotification, using standard Response fields and ReturnCode.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "GangQuFilter" : {
       "type" : "object",
+      "description" : "Filters which GangInfo elements are returned.",
       "properties" : {
         "GangNames" : {
           "type" : "array",
+          "description" : "the GangNames attribute SHALL specify a list of GangInfo elements with matching values of the GangName attribute of GangInfo that SHALL be returned. If not specified, all available GangInfo elements SHALL be returned.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
@@ -931,13 +1192,17 @@
       }
     },
     "CommandShutDown" : {
+      "description" : "The ShutDown command message shuts down a controller or device.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "ShutDownCmdParams" : {
-            "$ref" : "#/$defs/ShutDownCmdParams"
+            "description" : "Defines details of a shutdown.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/ShutDownCmdParams"
+            } ]
           }
         },
         "required" : [ "ShutDownCmdParams" ]
@@ -945,31 +1210,48 @@
     },
     "UpdateGranularity" : {
       "type" : "string",
+      "description" : "UpdateGranularity specifies which QueueEntry items in a Queue SHALL be included in any action.",
       "enum" : [ "All", "ChangesOnly" ]
     },
     "SignalResource" : {
+      "description" : "SignalResource sends ResourceInfo entries containing information about the subscribed resources.",
       "allOf" : [ {
         "$ref" : "#/$defs/Signal"
       }, {
         "type" : "object",
         "properties" : {
+          "ReplaceBefore" : {
+            "type" : "string",
+            "description" : "Signals that this message replaces previous SignalResource data before the specified time and after ReplaceAfter if provided.",
+            "format" : "date-time"
+          },
           "ResourceInfo" : {
             "type" : "array",
+            "description" : "ResourceInfo SHALL contain information concerning subscribed resources.",
             "items" : {
               "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/ResourceInfo"
             }
+          },
+          "ReplaceAfter" : {
+            "type" : "string",
+            "description" : "Signals that this message replaces previous SignalResource data after the specified time and before ReplaceBefore if provided.",
+            "format" : "date-time"
           }
         }
       } ]
     },
     "CommandReturnQueueEntry" : {
+      "description" : "ReturnQueueEntry returns an XJDF that had been submitted with SubmitQueueEntry to the controller that originally submitted the XJDF.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "ReturnQueueEntryParams" : {
-            "$ref" : "#/$defs/ReturnQueueEntryParams"
+            "description" : "Defines the job being returned from Device to Controller after processing is completed or aborted.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/ReturnQueueEntryParams"
+            } ]
           }
         },
         "required" : [ "ReturnQueueEntryParams" ]
@@ -977,72 +1259,92 @@
     },
     "QueueEntry" : {
       "type" : "object",
+      "description" : "The QueueEntry element contains metadata for a single item in a Device’s queue.",
       "properties" : {
         "Status" : {
+          "description" : "Specifies the status of the requested QueueEntry. Status SHALL be identical to NodeInfo Status of the underlying XJDF. Allowed values are from Status.",
           "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/NodeStatus"
         },
         "EndTime" : {
           "type" : "string",
+          "description" : "Date and time when processing of the QueueEntry has been ended.",
           "format" : "date-time"
         },
         "Priority" : {
-          "type" : "integer"
+          "type" : "integer",
+          "description" : "Priority of the QueueEntry from 0 through 100. A value of 0 is lowest priority and 100 is highest priority."
         },
         "GangPolicy" : {
+          "description" : "Ganging policy for the QueueEntry. Allowed value is from GangPolicy.",
           "$ref" : "#/$defs/EnumGangPolicy"
         },
         "RelatedJobPartID" : {
           "type" : "string",
+          "description" : "RelatedJobPartID of the XJDF process.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "SubmissionTime" : {
           "type" : "string",
+          "description" : "Date and time when the entry was submitted to the queue.",
           "format" : "date-time"
         },
         "StartTime" : {
           "type" : "string",
+          "description" : "Date and time when processing of the QueueEntry has started.",
           "format" : "date-time"
         },
         "Activation" : {
+          "description" : "Specifies the activation of the QueueEntry. Allowed value is from: Activation.",
           "$ref" : "#/$defs/Activation"
         },
         "GangSource" : {
           "type" : "array",
+          "description" : "If present, each GangSource SHALL represent source jobs that are being processed as a gang job by this QueueEntry.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/GangSource"
           }
         },
         "GangName" : {
           "type" : "string",
+          "description" : "Name of the Gang that this QueueEntry belongs to. the GangName attribute SHALL be specified, if the QueueEntry is a candidate member of a Gang job.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "QueueEntryID" : {
           "type" : "string",
+          "description" : "Identifier of a QueueEntry. This identifier shall be generated by the queue owner and shall be unique within the Queue.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "FileSpec" : {
-          "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/FileSpec"
+          "description" : "This FileSpec MAY be used to provide a visualization of the QueueEntry. FileSpec Preview SHOULD reference an image format such as PNG or JPEG.",
+          "allOf" : [ {
+            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/FileSpec"
+          } ]
         },
         "JobPartID" : {
           "type" : "string",
+          "description" : "JobPartID of the XJDF process.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Part" : {
           "type" : "array",
+          "description" : "Describes which parts of a job were submitted to the queue. This SHALL be a copy of ResourceSet Name NodeInfo Resource Part.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Part"
           }
         },
         "StatusDetails" : {
           "type" : "string",
+          "description" : "Machine readable description of the status that provides details beyond the enumerative values given by the Status attribute. Values include those from Status Details.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "RelatedJobID" : {
           "type" : "string",
+          "description" : "RelatedJobID of the XJDF process.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "JobID" : {
           "type" : "string",
+          "description" : "JobID of the XJDF process.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         }
       },
@@ -1050,13 +1352,16 @@
     },
     "MessageService" : {
       "type" : "object",
+      "description" : "The response is a list of MessageService elements. Each MessageService SHALL specify one explicit message type that is supported by the Device.",
       "properties" : {
         "Type" : {
           "type" : "string",
+          "description" : "Name of the supported message element, e.g. QueryKnownMessages.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "URLSchemes" : {
           "type" : "array",
+          "description" : "List of schemes supported for the message defined by this MessageService.",
           "items" : {
             "type" : "string",
             "enum" : [ "http", "https" ]
@@ -1064,38 +1369,47 @@
         },
         "ResponseModes" : {
           "type" : "array",
+          "description" : "Specifies the supported synchronous Response or Signal channel modes with which the receiver can reply to a Query. ResponseModes SHALL NOT be specified unless Type specifies a Query message.",
           "items" : {
             "type" : "string",
-            "enum" : [ "FireAndForget", "Reliable", "Response" ]
+            "enum" : [ "FireAndForget", "Poll", "Reliable", "Response" ]
           }
         }
       },
       "required" : [ "Type" ]
     },
     "Response" : {
+      "description" : "A Response is a message that a receiver SHALL synchronously send to a sender as a response to a message. For details of XJMF handshaking, see Section 9.6 XJMF Handshaking.",
       "allOf" : [ {
         "$ref" : "#/$defs/Message"
       }, {
         "type" : "object",
         "properties" : {
           "Notification" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Notification"
+            "description" : "Notification messages are generally sent as Signals. QueryNotification is defined to allow subscriptions for Notification messages. Notification elements MAY be used to signal usual events due to any activities of a Device, operator, etc. (e.g., scanning a bar code).",
+            "allOf" : [ {
+              "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Notification"
+            } ]
           },
           "ReturnCode" : {
-            "type" : "integer"
+            "type" : "integer",
+            "description" : "the ReturnCode attribute summarizes the result of the response. The value 0 indicates success. the ReturnCode attribute SHALL be provided if an error occurred. For predefined values see Appendix A.4.2 Return Codes. Note: Additional values MAY be specified in ICS documents."
           }
         }
       } ]
     },
     "StatusQuParams" : {
       "type" : "object",
+      "description" : "StatusQuParams is a filter that defines the job context for which information SHALL be returned in the response.",
       "properties" : {
         "QueueEntryID" : {
           "type" : "string",
+          "description" : "QueueEntryID of the queue entry that is being queried. If QueueEntryID is not specified, information SHALL be provided for all currently active jobs and for job-independent status. QueueEntryID SHALL NOT be specified if QueryStatus Subscription is present.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Types" : {
           "type" : "array",
+          "description" : "Filter for Types of the XJDF whose status is being queried. If at least one value in StatusQuParams Types is present in the corresponding XJDF Types, the status of that process SHALL be provided.",
           "items" : {
             "type" : "string",
             "pattern" : "^[a-zA-Z0-9._\\-:]*$"
@@ -1103,14 +1417,17 @@
         },
         "JobPartID" : {
           "type" : "string",
+          "description" : "JobPartID of the XJDF node whose status is being queried. JobPartID SHALL NOT be specified if JobID is not specified. JobPartID SHALL NOT be specified if QueryStatus Subscription is present.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "JobID" : {
           "type" : "string",
+          "description" : "JobID of the XJDF node whose status is being queried. JobID SHALL be unique within the workflow. If not specified, all known jobs are listed. JobID SHALL NOT be specified if QueryStatus Subscription is present.",
           "pattern" : "^[a-zA-Z0-9._\\-:]*$"
         },
         "Part" : {
           "type" : "array",
+          "description" : "Part elements describe the partition of the job whose status is being queried.",
           "items" : {
             "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/Part"
           }
@@ -1118,49 +1435,60 @@
       }
     },
     "ResponseWakeUp" : {
-      "$ref" : "#/$defs/Response"
+      "description" : "Response to CommandWakeUp that reports whether the wake-up request was accepted.",
+      "$ref" : "#/$defs/ResponseWithSubscriptionInfo"
     },
     "QueryKnownDevices" : {
+      "description" : "KnownDevices requests information about devices controlled by a controller.",
       "allOf" : [ {
         "$ref" : "#/$defs/Query"
       }, {
         "type" : "object",
         "properties" : {
-          "Languages" : {
-            "$ref" : "https://schema.cip4.org/jdfschema_2_2/xjdf.json#/$defs/languages"
-          },
           "DeviceFilter" : {
-            "$ref" : "#/$defs/DeviceFilter"
+            "description" : "DeviceFilter refines the requested level of detail for the list of queried Devices.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/DeviceFilter"
+            } ]
           }
         }
       } ]
     },
     "Command" : {
+      "description" : "A Command is syntactically equivalent to a Query, but rather than simply retrieving information, it is an abstract message that causes a state change in the receiver. For details of XJMF handshaking, see Section 9.6 XJMF Handshaking.",
       "$ref" : "#/$defs/Message"
     },
     "CommandWakeUp" : {
+      "description" : "WakeUp activates a controller or device that has been in standby mode.",
       "$ref" : "#/$defs/Command"
     },
     "QueryKnownMessages" : {
+      "description" : "QueryKnownMessages requests the list of message types supported by the controller.",
       "$ref" : "#/$defs/Query"
     },
     "ShutDownCmdParams" : {
       "type" : "object",
+      "description" : "ShutDownCmdParams specifies the shutdown behavior of the Device for a ShutDown command.",
       "properties" : {
         "ShutDownType" : {
           "type" : "string",
+          "description" : "Defines the Device shutdown method.",
           "enum" : [ "StandBy", "Full" ]
         }
       }
     },
     "CommandForceGang" : {
+      "description" : "ForceGang forces execution of selected queue entries that belong to a gang, even if the device-specific gang collection algorithm is not yet complete.",
       "allOf" : [ {
         "$ref" : "#/$defs/Command"
       }, {
         "type" : "object",
         "properties" : {
           "GangCmdFilter" : {
-            "$ref" : "#/$defs/GangCmdFilter"
+            "description" : "Defines the Gang or gangs to be forcibly executed.",
+            "allOf" : [ {
+              "$ref" : "#/$defs/GangCmdFilter"
+            } ]
           }
         },
         "required" : [ "GangCmdFilter" ]

@@ -378,6 +378,11 @@ public class JSONArrayHelper
 		return array.addAll(c);
 	}
 
+	public void unify()
+	{
+		ContainerUtil.unify(array);
+	}
+
 	public void sort(final Comparator c)
 	{
 		if (array != null)

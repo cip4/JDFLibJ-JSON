@@ -219,12 +219,28 @@ class JSONArrayHelperTest extends JSONTestCaseBase
 	}
 
 	@Test
+	void testUnify()
+	{
+		final JSONArrayHelper a = new JSONArrayHelper("[0,1,2,4,3]");
+		final JSONArrayHelper a2 = new JSONArrayHelper("[0,1,2,3,4]");
+		assertNotEquals(a, a2);
+		a2.addAll(a.getArray());
+		a2.unify();
+		a2.sort(null);
+		a.sort(null);
+		assertEquals(a, a2);
+		assertEquals(a.hashCode(), a2.hashCode());
+	}
+
+	@Test
 	void testGetObjectsArray()
 	{
 		final JSONArrayHelper a = new JSONArrayHelper("[0,1,2,3,4]");
 		final List<Object> inheritedObjects = a.getObjects();
 		for (int i = 0; i < 5; i++)
+		{
 			assertEquals(Long.valueOf(i), inheritedObjects.get(i));
+		}
 		assertEquals(5, inheritedObjects.size());
 		a.clear();
 		final List<Object> inheritedObjects2 = a.getObjects();
@@ -238,7 +254,9 @@ class JSONArrayHelperTest extends JSONTestCaseBase
 		final JSONArrayHelper a = new JSONArrayHelper("[0,1,2,[3,4]]");
 		final List<Object> inheritedObjects = a.getObjects();
 		for (int i = 0; i < 5; i++)
+		{
 			assertEquals(Long.valueOf(i), inheritedObjects.get(i));
+		}
 		assertEquals(5, inheritedObjects.size());
 	}
 

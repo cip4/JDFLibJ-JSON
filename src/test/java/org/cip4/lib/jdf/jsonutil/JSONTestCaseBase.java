@@ -200,6 +200,11 @@ public abstract class JSONTestCaseBase
 		return KElement.parseFile(getXJDFSchema(minor));
 	}
 
+	protected KElement getXSD()
+	{
+		return getXJDFSchemaElement(3);
+	}
+
 	/**
 	 * @return
 	 */

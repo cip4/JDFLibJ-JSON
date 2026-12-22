@@ -78,6 +78,7 @@ import org.cip4.jdflib.jmf.JMFBuilderFactory;
 import org.cip4.jdflib.node.JDFNode;
 import org.cip4.jdflib.node.JDFNode.EnumType;
 import org.cip4.jdflib.resource.intent.JDFLayoutIntent;
+import org.cip4.jdflib.resource.process.JDFLayout;
 import org.cip4.jdflib.util.ByteArrayIOStream;
 import org.cip4.jdflib.util.ByteArrayIOStream.ByteArrayIOInputStream;
 import org.cip4.jdflib.util.FileUtil;
@@ -476,7 +477,7 @@ class JSONWriterTest extends JSONTestCaseBase
 		h.getCreateRootProduct(0).setAmount(123);
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(false);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		final JSONObject o = jsonWriter.convert(h.getRoot());
 		assertNotNull(o.toJSONString());
 		final JSONObjHelper oh = new JSONObjHelper(o);
@@ -499,7 +500,7 @@ class JSONWriterTest extends JSONTestCaseBase
 
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(false);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		final JSONObject o = jsonWriter.convert(xjdf);
 		assertNotNull(o.toJSONString());
 		final String jsonString = o.toJSONString();
@@ -602,7 +603,7 @@ class JSONWriterTest extends JSONTestCaseBase
 		final JDFNodeInfo ni = (JDFNodeInfo) sh.getCreatePartition(0, true).getResource();
 		ni.setAttribute(AttributeName.TOTALDURATION, "1234");
 		final JSONWriter jsonWriter = new JSONWriter();
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		final JSONObject o = jsonWriter.convert(xjdfHelper.getRoot());
 
 		final String jsonString = o.toJSONString();
@@ -650,6 +651,22 @@ class JSONWriterTest extends JSONTestCaseBase
 	 *
 	 */
 	@Test
+	void testPartContext()
+	{
+		final XJDFHelper xjdfHelper = new XJDFHelper("j", null, null);
+		final SetHelper sh = xjdfHelper.getCreateSet(ElementName.LAYOUT, EnumUsage.Input);
+		final JDFLayout lo = (JDFLayout) sh.getCreatePartition(0, true).getResource();
+		lo.appendElement(XJDFConstants.PlacedObject).setAttribute(XJDFConstants.PartContext, "DocIndex");
+		final JSONWriter jsonWriter = new JSONWriter();
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
+		final JSONObject o = jsonWriter.convert(xjdfHelper.getRoot());
+		final String jsonString = o.toJSONString();
+	}
+
+	/**
+	 *
+	 */
+	@Test
 	void testFillTotalDuration()
 	{
 		final XJDFHelper xjdfHelper = new XJDFHelper("j", null, null);
@@ -657,7 +674,7 @@ class JSONWriterTest extends JSONTestCaseBase
 		final JDFNodeInfo ni = (JDFNodeInfo) sh.getCreatePartition(0, true).getResource();
 		ni.setAttribute(AttributeName.TOTALDURATION, "1234");
 		final JSONWriter jsonWriter = new JSONWriter();
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		assertTrue(jsonWriter.alwaysString.contains("totalduration"));
 	}
 
@@ -925,7 +942,7 @@ class JSONWriterTest extends JSONTestCaseBase
 	{
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(false);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		assertFalse(jsonWriter.isTypesafeKey(AttributeName.JOBID));
 		assertFalse(jsonWriter.isTypesafeKey(AttributeName.JOBPARTID));
 		assertTrue(jsonWriter.isTypesafeKey("Amount"));
@@ -943,7 +960,7 @@ class JSONWriterTest extends JSONTestCaseBase
 	{
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(true);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		assertFalse(jsonWriter.isTypesafeKey(AttributeName.JOBID));
 		assertFalse(jsonWriter.isTypesafeKey(AttributeName.JOBPARTID));
 		assertTrue(jsonWriter.isTypesafeKey("Amount"));
@@ -958,7 +975,7 @@ class JSONWriterTest extends JSONTestCaseBase
 	{
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(true);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		final KElement xjdf = KElement.createRoot("ColorantControl", null);
 		xjdf.setAttribute(ElementName.COLORANTORDER, "C M Y K");
 		final String fileName = sm_dirTestDataTemp + "co.json";
@@ -975,7 +992,7 @@ class JSONWriterTest extends JSONTestCaseBase
 	{
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(true);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		assertTrue(jsonWriter.isTransferCurve(AttributeName.SPECTRUM));
 
 	}
@@ -988,7 +1005,7 @@ class JSONWriterTest extends JSONTestCaseBase
 	{
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(false);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		final File[] xjdfs = FileUtil.listFilesWithExtension(new File(sm_dirTestData + "xjdf"), "xjdf");
 		for (final File x : xjdfs)
 		{
@@ -1006,7 +1023,7 @@ class JSONWriterTest extends JSONTestCaseBase
 	{
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(false);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		FileUtil.streamToFile(jsonWriter.getStream(KElement.parseFile(sm_dirTestData + "xjdf/QualityControlColorSpectrum.xjdf")),
 				sm_dirTestDataTemp + "json/QualityControlColorSpectrum.json");
 		jsonWriter.getRoot();
@@ -1023,7 +1040,7 @@ class JSONWriterTest extends JSONTestCaseBase
 		final JSONWriter jsonWriter = new JSONWriter();
 		jsonWriter.setWantArray(false);
 		jsonWriter.setPrefix(eJSONPrefix.none);
-		jsonWriter.fillTypesFromSchema(KElement.parseFile(sm_dirTestData + "xjdf/xjdf.xsd"), false);
+		jsonWriter.fillTypesFromSchema(getXSD(), false);
 		jsonWriter.fillTypesFromSchema(KElement.parseFile("C:\\gitreps\\schema\\printtalk-schema\\PrintTalk.xsd"), false);
 		jsonWriter.setPrepWalker(new JSONPrepWalker());
 		final Vector<File> xjdfs = FileUtil.listFilesInTree(new File("C:\\gitreps\\schema\\xjdf-schema\\src\\main\\resources\\samples"), "*.xjdf");
