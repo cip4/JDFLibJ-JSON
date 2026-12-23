@@ -42,6 +42,9 @@
  */
 package org.cip4.lib.jdf.jsonutil;
 
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,6 +65,9 @@ import org.junit.jupiter.api.Test;
  */
 class JSONRootWalkerTest extends JSONTestCaseBase
 {
+
+	private static final Log log = LogFactory.getLog(JSONRootWalkerTest.class);
+
 
 	@Test
 	void testPrefix3()

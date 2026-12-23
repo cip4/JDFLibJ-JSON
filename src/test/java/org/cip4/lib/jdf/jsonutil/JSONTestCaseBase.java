@@ -48,8 +48,6 @@ import java.util.Collection;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.cip4.jdflib.core.AttributeName;
 import org.cip4.jdflib.core.ElementName;
 import org.cip4.jdflib.core.JDFDoc;
@@ -99,11 +97,11 @@ public abstract class JSONTestCaseBase
 		final boolean force = first.getAndSet(false);
 		if (force)
 		{
-			final File tempDir = new File(sm_dirTestDataTemp);
-			if (tempDir.exists() && System.currentTimeMillis() - tempDir.lastModified() > 3600l * 1000l)
+			final File baseTempDir = new File(sm_dirTestData + "temp");
+			if (baseTempDir.exists() && System.currentTimeMillis() - baseTempDir.lastModified() > 3600l * 1000l)
 			{
-				FileUtil.deleteAll(tempDir);
-				tempDir.mkdirs();
+				FileUtil.deleteAll(baseTempDir);
+				baseTempDir.mkdirs();
 			}
 
 			getNewSchema(force);
@@ -221,7 +219,6 @@ public abstract class JSONTestCaseBase
 	public JSONTestCaseBase()
 	{
 		super();
-		log = LogFactory.getLog(getClass());
 	}
 
 	/**
@@ -399,8 +396,6 @@ public abstract class JSONTestCaseBase
 	{
 		return sm_dirTestData + "temp" + File.separator + "pid_" + ProcessHandle.current().pid() + File.separator;
 	}
-
-	protected final Log log;
 
 	// //////////////////////////////////////////////////////////////////////////
 	/**

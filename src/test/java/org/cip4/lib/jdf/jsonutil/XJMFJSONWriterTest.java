@@ -42,6 +42,9 @@
  */
 package org.cip4.lib.jdf.jsonutil;
 
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.cip4.jdflib.auto.JDFAutoNotification.EClass;
 import org.cip4.jdflib.auto.JDFAutoNotification.EnumClass;
 import org.cip4.jdflib.core.AttributeName;
@@ -76,6 +79,9 @@ import org.junit.jupiter.api.Test;
  */
 class XJMFJSONWriterTest extends JSONTestCaseBase
 {
+
+	private static final Log log = LogFactory.getLog(XJMFJSONWriterTest.class);
+
 
 	public static JSONWriter getXJDFWriter()
 	{

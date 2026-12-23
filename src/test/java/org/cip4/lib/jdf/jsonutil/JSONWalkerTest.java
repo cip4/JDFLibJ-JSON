@@ -49,12 +49,18 @@
 
 package org.cip4.lib.jdf.jsonutil;
 
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.json.simple.JSONObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class JSONWalkerTest extends JSONTestCaseBase
 {
+
+	private static final Log log = LogFactory.getLog(JSONWalkerTest.class);
+
 
 	class TestWalker extends JSONWalker
 	{

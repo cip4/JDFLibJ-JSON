@@ -42,6 +42,9 @@
  */
 package org.cip4.lib.jdf.jsonutil;
 
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -97,6 +100,9 @@ import org.junit.jupiter.api.Test;
  */
 class JSONWriterTest extends JSONTestCaseBase
 {
+
+	private static final Log log = LogFactory.getLog(JSONWriterTest.class);
+
 
 	/**
 	 *
