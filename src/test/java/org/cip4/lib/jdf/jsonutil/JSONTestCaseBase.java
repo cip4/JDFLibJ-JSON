@@ -375,7 +375,7 @@ public abstract class JSONTestCaseBase
 	private static final String VALID = "Valid";
 
 	static protected final String sm_dirTestData = getTestDataDir();
-	static protected final String sm_dirTestDataTemp = sm_dirTestData + "temp" + File.separator;
+	static protected final String sm_dirTestDataTemp = getIsolatedTempDataDir();
 	static protected final String sm_dirTestSchemaBase = sm_dirTestData + "schema" + File.separator + "Version_";
 	static protected final String sm_dirTestSchema = sm_dirTestSchemaBase;
 
@@ -393,6 +393,11 @@ public abstract class JSONTestCaseBase
 			path = "test" + File.separator + "data";
 		}
 		return FilenameUtils.normalize(path) + File.separator;
+	}
+
+	private static String getIsolatedTempDataDir()
+	{
+		return sm_dirTestData + "temp" + File.separator + "pid_" + ProcessHandle.current().pid() + File.separator;
 	}
 
 	protected final Log log;
